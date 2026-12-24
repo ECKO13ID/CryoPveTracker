@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Marathon Vault & Compiler Tracker</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0d0d12;
+      color: #eeeeee;
+      padding: 1.5rem;
+      max-width: 850px;
+      margin: 0 auto;
+      /* Prevents text selection highlight on fast taps */
+      user-select: none;
+      -webkit-user-select: none;
+      /* Prevents double-tap zooming on mobile */
+      touch-action: manipulation;
+    }
+
+    h1, h2 {
+      text-align: center;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    h1 { color: #00ffcc; font-size: 1.4rem; }
+    h2 { color: #ffaa00; font-size: 1.2rem; margin-top: 2.5rem; border-top: 1px solid #222233; padding-top: 1.5rem; }
+
+    /* Layout Grids */
+    .grid-2col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+
+    /* Vault Requirement Cards (Top Section) */
+    .req-box {
+      background: #161622;
+      border: 2px solid #2d2d3f;
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    /* WHOLE VAULT GREEN WHEN BOTH/ALL DONE */
+    .req-box.all-done {
+      background: #0f2e1b;
+      border-color: #22c55e;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.25);
+    }
+
+    .req-title {
+      font-weight: bold;
+      font-size: 1.1rem;
+      color: #00e5ff;
+      margin-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .req-box.all-done .req-title {
+      color: #86efac;
+    }
+
+    .reset-vault-btn {
+      background: transparent;
+      border: 1px solid #444;
+      color: #888;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .reset-vault-btn:hover { border-color: #aaa; color: #fff; }
+
+    .req-list {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Interactive Item Counter Pills */
+    .req-item {
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #222230;
+      border: 1.5px solid #3c3c52;
+    }
+
+    .req-item.bat {
+      color: #facc15;
+      border-color: #854d0e;
+    }
+    .req-item.bat:hover { border-color: #facc15; background: #2a2818; }
+
+    .req-item.coolant {
+      color: #38bdf8;
+      border-color: #0369a1;
+    }
+    .req-item.coolant:hover { border-color: #38bdf8; background: #182838; }
+
+    .req-item.cred {
+      color: #c084fc;
+      border-color: #7e22ce;
+    }
+    .req-item.cred:hover { border-color: #c084fc; background: #241834; }
+
+    .req-item.code {
+      color: #fb7185;
+      border-color: #be123c;
+    }
+    .req-item.code:hover { border-color: #fb7185; background: #2d1820; }
+
+    .req-item.av {
+      color: #fb923c;
+      border-color: #c2410c;
+    }
+    .req-item.av:hover { border-color: #fb923c; background: #2c1e16; }
+
+    /* INDIVIDUAL ITEM GREEN WHEN DONE */
+    .req-item.done {
+      background: #166534 !important;
+      color: #ffffff !important;
+      border-color: #4ade80 !important;
+      font-weight: bold;
+    }
+
+    /* Row 4 centering for Vault 7 */
+    .row-center {
+      grid-column: span 2;
+      max-width: 400px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Symbol Tracker Cards (Bottom Section) */
+    .symbol-card {
+      background: #1a1a26;
+      border: 2px solid #36364a;
+      border-radius: 10px;
+      padding: 1.25rem;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .symbol-card:hover { border-color: #6a6a8a; }
+
+    .symbol-name { font-size: 1.5rem; font-weight: bold; }
+    .symbol-count { font-size: 1.1rem; color: #8888aa; margin-top: 6px; }
+
+    /* Symbol State 2/3: Green */
+    .symbol-card.green {
+      background: #123d20;
+      border-color: #22c55e;
+      color: #4ade80;
+    }
+    .symbol-card.green .symbol-count { color: #86efac; font-weight: bold; }
+
+    /* Symbol State 3/3: Completed */
+    .symbol-card.completed {
+      opacity: 0.35;
+      background: #14141a;
+      border-color: #22222a;
+      text-decoration: line-through;
+      color: #777;
+    }
+    .symbol-card.completed .symbol-count { text-decoration: line-through; color: #555; }
+
+    /* Global Reset */
+    .reset-btn {
+      display: block;
+      width: 100%;
+      margin-top: 1.5rem;
+      padding: 0.8rem;
+      background: #e11d48;
+      border: none;
+      color: white;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .reset-btn:hover { background: #f43f5e; }
+  </style>
+</head>
+<body>
+
+  <!-- TOP SECTION: VAULT REQUIREMENTS -->
+  <h1>Vault Requirements</h1>
+
+  <div class="grid-2col">
+    <!-- Row 1: V1 | V2 -->
+    <div class="req-box" id="v1">
+      <div class="req-title">VAULT 1 <button class="reset-vault-btn" onclick="resetVault('v1')">Reset</button></div>
+      <div class="req-list">
+        <div class="req-item bat" data-label="Bats" data-icon="⚡" data-current="0" data-max="5" onclick="hitItem(this)">
+          ⚡ 0 / 5 Bats
+        </div>
+      </div>
+    </div>
+
+    <div class="req-box" id="v2">
+      <div class="req-title">VAULT 2 <button class="reset-vault-btn" onclick="resetVault('v2')">Reset</button></div>
+      <div class="req-list">
+        <div class="req-item bat" data-label="Bats" data-icon="⚡" data-current="0" data-max="4" onclick="hitItem(this)">
+          ⚡ 0 / 4 Bats
+        </div>
+        <div class="req-item coolant" data-label="Coolant" data-icon="❄️" data-current="0" data-max="1" onclick="hitItem(this)">
+          ❄️ 0 / 1 Coolant
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: V3 | V5 -->
+    <div class="req-box" id="v3">
+      <div class="req-title">VAULT 3 <button class="reset-vault-btn" onclick="resetVault('v3')">Reset</button></div>
+      <div class="req-list">
+        <div class="req-item bat" data-label="Bats" data-icon="⚡" data-current="0" data-max="5" onclick="hitItem(this)">
+          ⚡ 0 / 5 Bats
+        </div>
+        <div class="req-item cred" data-label="Pump Creds" data-icon="🪪" data-current="0" data-max="1" onclick="hitItem(this)">
+          🪪 0 / 1 Pump Creds
+        </div>
+      </div>
+    </div>
+
+    <div class="req-box" id="v5">
+      <div class="req-title">VAULT 5 <button class="reset-vault-btn" onclick="resetVault('v5')">Reset</button></div>
+      <div class="req-list">
+        <div class="req-item bat" data-label="Bats" data-icon="⚡" data-current="0" data-max="5" onclick="hitItem(this)">
+          ⚡ 0 / 5 Bats
+        </div>
+        <div class="req-item coolant" data-label="Coolant" data-icon="❄️" data-current="0" data-max="1" onclick="hitItem(this)">
+          ❄️ 0 / 1 Coolant
+        </div>
+        <div class="req-item cred" data-label="Tranquility Creds" data-icon="🪪" data-current="0" data-max="1" onclick="hitItem(this)">
+          🪪 0 / 1 Tranquility Creds
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 3: V4 | V6 -->
+    <div class="req-box" id="v4">
+      <div class="req-title">VAULT 4 <button class="reset-vault-btn" onclick="resetVault('v4')">Reset</button></div>
+      <div class="req-list">
+        <div class="req-item bat" data-label="Bats" data-icon="⚡" data-current="0" data-max="6" onclick="hitItem(this)">
+          ⚡ 0 / 6 Bats
+        </div>
+        <div class="req-item cred" data-label="Colonist Creds" data-icon="🪪" data-current="0" data-max="1" onclick="hitItem(this)">
+          🪪 0 / 1 Colonist Creds
+        </div>
+      </div>
+    </div>
+
+    <div class="req-box" id="v6">
+      <div class="req-title">VAULT 6 <button class="reset-vault-btn" onclick="resetVault('v6')">Reset</button></div>
+      <div class="req-list">
+        <div class="req-item bat" data-label="Bats" data-icon="⚡" data-current="0" data-max="8" onclick="hitItem(this)">
+          ⚡ 0 / 8 Bats
+        </div>
+        <div class="req-item coolant" data-label="Coolant" data-icon="❄️" data-current="0" data-max="1" onclick="hitItem(this)">
+          ❄️ 0 / 1 Coolant
+        </div>
+        <div class="req-item code" data-label="Secret Lab Code" data-icon="🔑" data-current="0" data-max="1" onclick="hitItem(this)">
+          🔑 0 / 1 Secret Lab Code
+        </div>
+        <div class="req-item av" data-label="AV" data-icon="📀" data-current="0" data-max="1" onclick="hitItem(this)">
+          📀 0 / 1 AV
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 4: V7 (Centered) -->
+    <div class="req-box row-center" id="v7">
+      <div class="req-title">VAULT 7 <button class="reset-vault-btn" onclick="resetVault('v7')">Reset</button></div>
+      <div class="req-list">
+        <div class="req-item bat" data-label="Bats" data-icon="⚡" data-current="0" data-max="10" onclick="hitItem(this)">
+          ⚡ 0 / 10 Bats
+        </div>
+        <div class="req-item av" data-label="AV" data-icon="📀" data-current="0" data-max="1" onclick="hitItem(this)">
+          📀 0 / 1 AV
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- BOTTOM SECTION: SYMBOL TRACKER -->
+  <h2>Compiler Symbol Tracker</h2>
+
+  <div class="grid-2col">
+    <div class="symbol-card" onclick="hitSymbol(this)">
+      <div class="symbol-name">X</div>
+      <div class="symbol-count">0 / 3</div>
+    </div>
+
+    <div class="symbol-card" onclick="hitSymbol(this)">
+      <div class="symbol-name">Skull 💀</div>
+      <div class="symbol-count">0 / 3</div>
+    </div>
+
+    <div class="symbol-card" onclick="hitSymbol(this)">
+      <div class="symbol-name">RIB 🦴</div>
+      <div class="symbol-count">0 / 3</div>
+    </div>
+
+    <div class="symbol-card" onclick="hitSymbol(this)">
+      <div class="symbol-name">U</div>
+      <div class="symbol-count">0 / 3</div>
+    </div>
+  </div>
+
+  <button class="reset-btn" onclick="resetAll()">Reset Everything</button>
+
+  <script>
+    // Item Counter Logic
+    function hitItem(item) {
+      let current = parseInt(item.getAttribute('data-current'));
+      let max = parseInt(item.getAttribute('data-max'));
+      let label = item.getAttribute('data-label');
+      let icon = item.getAttribute('data-icon');
+
+      let next = (current + 1) % (max + 1); // Cycles 0 -> 1 ... -> max -> 0
+      item.setAttribute('data-current', next);
+
+      if (next === max) {
+        item.innerText = `${icon} ${next} / ${max} ${label} ✓`;
+        item.classList.add('done');
+      } else {
+        item.innerText = `${icon} ${next} / ${max} ${label}`;
+        item.classList.remove('done');
+      }
+
+      checkVaultCompletion(item.closest('.req-box'));
+    }
+
+    function checkVaultCompletion(vaultBox) {
+      let items = vaultBox.querySelectorAll('.req-item');
+      let allDone = Array.from(items).every(item => item.classList.contains('done'));
+      
+      if (allDone) {
+        vaultBox.classList.add('all-done');
+      } else {
+        vaultBox.classList.remove('all-done');
+      }
+    }
+
+    function resetVault(vaultId) {
+      let box = document.getElementById(vaultId);
+      box.querySelectorAll('.req-item').forEach(item => {
+        let max = item.getAttribute('data-max');
+        let label = item.getAttribute('data-label');
+        let icon = item.getAttribute('data-icon');
+        
+        item.setAttribute('data-current', 0);
+        item.innerText = `${icon} 0 / ${max} ${label}`;
+        item.classList.remove('done');
+      });
+      box.classList.remove('all-done');
+    }
+
+    // Symbol Tracker Logic
+    function hitSymbol(card) {
+      let countEl = card.querySelector('.symbol-count');
+      let current = parseInt(countEl.innerText);
+      let next = (current + 1) % 4; // Cycles 0 -> 1 -> 2 -> 3 -> 0
+
+      countEl.innerText = `${next} / 3`;
+
+      card.classList.remove('green', 'completed');
+
+      if (next === 2) {
+        card.classList.add('green');
+      } else if (next === 3) {
+        card.classList.add('completed');
+      }
+    }
+
+    function resetAll() {
+      // Reset all vaults
+      document.querySelectorAll('.req-box').forEach(box => resetVault(box.id));
+      // Reset all symbols
+      document.querySelectorAll('.symbol-card').forEach(card => {
+        card.querySelector('.symbol-count').innerText = '0 / 3';
+        card.classList.remove('green', 'completed');
+      });
+    }
+  </script>
+
+</body>
+</html>
